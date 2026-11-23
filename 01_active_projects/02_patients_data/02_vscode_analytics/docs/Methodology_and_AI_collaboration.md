@@ -63,3 +63,21 @@ By keeping both queries to cross-examine the data, I uncovered a critical operat
 
 ### 🎨 Strategic Downstream Reporting (Power BI Implementation)
 Instead of deleting the first query, I preserved both models. In the upcoming Power BI dashboard, this will be visualized using a **Scatter Plot Matrix (X-Axis: Length of Stay, Y-Axis: Cost per Day)**. This explicitly allows hospital executives to instantly separate "High-Occupancy/Low-Cost" chronic conditions from "Low-Occupancy/High-Cost" acute emergency interventions.
+
+
+### BI Architecture & Metric Reconciliation (MySQL → Power BI)
+
+#### 1. Hybrid Data Modeling Strategy (SQL Row-Level + DAX Dynamic Measures)
+Rather than importing pre-aggregated SQL summary tables—which would break cross-filtering interactivity across dashboard pages—I imported the cleaned, row-level `clean_data` table (`55,500` patient records) and translated my SQL aggregations into explicit DAX measures:
+* **Total Revenue:** `SUM(clean_data[billing_amount])`
+* **Total Admissions:** `COUNTROWS(clean_data)`
+* **Average Length of Stay (Avg LOS):** `AVERAGE(clean_data[length_of_stay])`
+* **Daily Cost Intensity:** `AVERAGEX(clean_data, DIVIDE(clean_data[billing_amount], clean_data[length_of_stay], 0))`
+
+#### 2. Cross-Platform Metric Reconciliation (Aggregate Ratio vs. Row-Level Iteration)
+During initial dashboard validation against `04_financial_analytics_eda.sql`, I identified a critical mathematical discrepancy in **Daily Cost Intensity** across hospitals:
+* **Initial DAX Approach (`DIVIDE(SUM(billing_amount), SUM(length_of_stay))`):** Produced a bed-day weighted aggregate (`~$1,222/day`), which diluted high-acuity, short-stay facilities because long-stay admissions dominated the denominator.
+* **SQL Parity Fix (`AVERAGEX` Iterator):** My SQL benchmark (`AVG(billing_amount / NULLIF(length_of_stay, 0))`) computed financial turnover per bed-day at the **individual patient grain** before averaging. Refactoring the DAX measure with `AVERAGEX()` restored 100% numerical parity between MySQL and Power BI—confirming **UChicago Medicine** as the #1 high-acuity facility at **$1,599.38/day** despite ranking 4th in total revenue.
+
+#### 3. Regional Locale & Data Type Normalization
+* Resolved CSV decimal-separator conflicts (`. ` vs. `,`) during Power Query ingestion using **Locale-specific type conversion (`English (United States)`)** to ensure accurate numeric parsing across financial and stay-duration fields.
