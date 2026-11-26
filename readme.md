@@ -22,8 +22,8 @@ Medical Laboratory Technician transitioning to Healthcare Data Analyst.
 ## 📊 Projects
 ### Active Projects
 1. [Diabetes Patient Monitoring](./01_active_projects/diabetes_monitoring) 
-2. [Healthcare Clinical & Financial Analytics: Acuity, LOS & Formulary Optimization](./01_active_projects/patients_data)
-3. [ICU-clinical-lab-utilization-mimic] (Ongoing)
+2. [Healthcare Clinical & Financial Analytics: Acuity, LOS & Formulary Optimization](./01_active_projects/02_patients_data)
+3. [ICU-clinical-lab-utilization-mimic](./01_active_projects/03_icu-clinical-lab-utilization-mimic) (Ongoing)
 
 ### Learning Projects
 - [First SQL Healthcare Project](./00_getting_started/first_sql_project)
