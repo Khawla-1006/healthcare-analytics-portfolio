@@ -4,7 +4,7 @@
 --          (DATETIME, INT, DOUBLE), and apply Primary/Foreign Keys & Indexes.
 -- ============================================================================
 
--- 2. OPTIMIZE PATIENTS 
+-- 1. DIMENSION: PATIENTS 
 ALTER TABLE patients
     MODIFY COLUMN row_id INT NOT NULL,
     MODIFY COLUMN subject_id INT NOT NULL,
@@ -16,3 +16,30 @@ ALTER TABLE patients
     MODIFY COLUMN expire_flag TINYINT NULL,
     ADD PRIMARY KEY (subject_id),
     ADD UNIQUE INDEX idx_pat_rowid (row_id);
+
+-- 2. DIMENSION: ADMISSIONS 
+ALTER TABLE admissions
+    MODIFY COLUMN row_id INT NOT NULL,
+    MODIFY COLUMN subject_id INT NOT NULL,
+    MODIFY COLUMN hadm_id INT NOT NULL,
+    MODIFY COLUMN admittime DATETIME NULL,
+    MODIFY COLUMN dischtime DATETIME NULL,
+    MODIFY COLUMN deathtime DATETIME NULL,
+    MODIFY COLUMN admission_type VARCHAR(50),
+    MODIFY COLUMN admission_location VARCHAR(100),
+    MODIFY COLUMN discharge_location VARCHAR(100),
+    MODIFY COLUMN insurance VARCHAR(50),
+    MODIFY COLUMN language VARCHAR(50),
+    MODIFY COLUMN religion VARCHAR(50),
+    MODIFY COLUMN marital_status VARCHAR(50),
+    MODIFY COLUMN ethnicity VARCHAR(100),
+    MODIFY COLUMN edregtime DATETIME NULL,
+    MODIFY COLUMN edouttime DATETIME NULL,
+    MODIFY COLUMN diagnosis VARCHAR(255),
+    MODIFY COLUMN hospital_expire_flag TINYINT,
+    MODIFY COLUMN has_chartevents_data TINYINT,
+    ADD PRIMARY KEY (hadm_id),
+    ADD UNIQUE INDEX idx_adm_rowid (row_id),
+    ADD INDEX idx_adm_subject (subject_id),
+    ADD INDEX idx_adm_times (admittime, dischtime),
+    ADD CONSTRAINT fk_adm_patient FOREIGN KEY (subject_id) REFERENCES patients(subject_id);
