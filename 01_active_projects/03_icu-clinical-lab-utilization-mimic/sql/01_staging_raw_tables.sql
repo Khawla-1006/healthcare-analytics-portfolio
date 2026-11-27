@@ -56,3 +56,23 @@ ALTER TABLE d_labitems
     ADD UNIQUE INDEX idx_labitems_rowid (row_id),
     ADD INDEX idx_labitems_cat (category, fluid),
     ADD INDEX idx_labitems_loinc (loinc_code);
+
+-- 4. DIMENSION : LABEVENTS
+
+ALTER TABLE labevents
+    MODIFY COLUMN row_id INT NOT NULL,
+    MODIFY COLUMN subject_id INT NOT NULL,
+    MODIFY COLUMN hadm_id INT NULL, -- Kept nullable for outpatient/pre-admission draws
+    MODIFY COLUMN itemid INT NOT NULL,
+    MODIFY COLUMN charttime DATETIME NULL,
+    MODIFY COLUMN value VARCHAR(255),
+    MODIFY COLUMN valuenum DOUBLE NULL,
+    MODIFY COLUMN valueuom VARCHAR(50),
+    MODIFY COLUMN flag VARCHAR(50),
+    ADD PRIMARY KEY (row_id),
+    ADD INDEX idx_lab_subject (subject_id),
+    ADD INDEX idx_lab_hadm (hadm_id),
+    ADD INDEX idx_lab_item (itemid),
+    ADD INDEX idx_lab_charttime (charttime),
+    ADD CONSTRAINT fk_lab_patient FOREIGN KEY (subject_id) REFERENCES patients(subject_id),
+    ADD CONSTRAINT fk_lab_item FOREIGN KEY (itemid) REFERENCES d_labitems(itemid);
