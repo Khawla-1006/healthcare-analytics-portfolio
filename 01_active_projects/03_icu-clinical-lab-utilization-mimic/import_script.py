@@ -8,7 +8,7 @@ if not PASSWORD:
     raise RuntimeError("Set the MYSQL_PASSWORD environment variable before running this script.")
 
 EXISTING_DB = "healthcare_portfolio"
-DATA_DIR = r"C:\Users\Khali\Downloads\MIMIC_dataset"
+DATA_DIR = os.getenv("MIMIC_DATA_DIR", "./data")
 
 engine = create_engine(
     URL.create(
