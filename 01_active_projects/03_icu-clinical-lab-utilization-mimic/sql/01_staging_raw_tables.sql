@@ -43,3 +43,16 @@ ALTER TABLE admissions
     ADD INDEX idx_adm_subject (subject_id),
     ADD INDEX idx_adm_times (admittime, dischtime),
     ADD CONSTRAINT fk_adm_patient FOREIGN KEY (subject_id) REFERENCES patients(subject_id);
+
+-- 3. DIMENSION: D_LABITEMS: 
+ALTER TABLE d_labitems
+    MODIFY COLUMN row_id INT NOT NULL,
+    MODIFY COLUMN itemid INT NOT NULL,
+    MODIFY COLUMN label VARCHAR(255),
+    MODIFY COLUMN fluid VARCHAR(100),
+    MODIFY COLUMN category VARCHAR(100),
+    MODIFY COLUMN loinc_code VARCHAR(50),
+    ADD PRIMARY KEY (itemid),
+    ADD UNIQUE INDEX idx_labitems_rowid (row_id),
+    ADD INDEX idx_labitems_cat (category, fluid),
+    ADD INDEX idx_labitems_loinc (loinc_code);
