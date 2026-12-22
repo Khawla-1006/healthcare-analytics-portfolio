@@ -54,17 +54,25 @@ SELECT
 FROM fact_labevents f
 GROUP BY care_setting;
 
+
 -- ----------------------------------------------------------------------------
--- AUDIT 4: LOINC Interoperability Coverage Across Active Lab Panels
--- Shows which clinical sections rely on unmapped local/send-out codes
+-- AUDIT 4 (FIXED): LOINC Interoperability Coverage (Assay-Level & Order-Level)
 -- ----------------------------------------------------------------------------
 SELECT 
     d.clinical_panel,
     COUNT(DISTINCT d.itemid) AS active_assays,
-    SUM(CASE WHEN d.loinc_status = 'LOINC Mapped' THEN 1 ELSE 0 END) AS loinc_mapped_assays,
-    ROUND(100.0 * SUM(CASE WHEN d.loinc_status = 'LOINC Mapped' THEN 1 ELSE 0 END) / COUNT(DISTINCT d.itemid), 1) AS loinc_coverage_pct,
-    COUNT(f.labevent_id) AS total_orders
+    COUNT(DISTINCT CASE WHEN d.loinc_status = 'LOINC Mapped' THEN d.itemid END) AS loinc_mapped_assays,
+    ROUND(
+        100.0 * COUNT(DISTINCT CASE WHEN d.loinc_status = 'LOINC Mapped' THEN d.itemid END) 
+        / COUNT(DISTINCT d.itemid), 1
+    ) AS assay_loinc_coverage_pct,
+    COUNT(f.labevent_id) AS total_orders,
+    ROUND(
+        100.0 * SUM(CASE WHEN d.loinc_status = 'LOINC Mapped' THEN 1 ELSE 0 END) 
+        / COUNT(f.labevent_id), 1
+    ) AS order_loinc_coverage_pct
 FROM dim_labitems d
 JOIN fact_labevents f ON d.itemid = f.itemid
 GROUP BY d.clinical_panel
-ORDER BY loinc_coverage_pct ASC, total_orders DESC;
+ORDER BY assay_loinc_coverage_pct ASC, total_orders DESC;
+
