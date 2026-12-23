@@ -112,7 +112,7 @@ SELECT
     END AS loinc_status,
     CASE 
         -- 1. Sepsis & Cardiac Stat Panels
-        WHEN LOWER(label) LIKE '%lactate%' THEN 'Sepsis & Perfusion'
+        WHEN LOWER(label) = 'lactate' THEN 'Sepsis & Perfusion'
         WHEN LOWER(label) LIKE '%troponin%' OR LOWER(label) LIKE '%creatine kinase%' OR LOWER(label) LIKE '%bnp%' OR LOWER(label) LIKE '%myoglobin%' OR LOWER(label) LIKE '%ck-mb%' THEN 'Cardiac Biomarkers'
         
         -- 2. Body Fluids & Urinalysis (Check fluid before general chemistry)
@@ -216,7 +216,7 @@ SELECT
         WHEN LOWER(d.test_name) = 'hemoglobin' AND l.valuenum < 7.0 THEN 1
         WHEN LOWER(d.test_name) = 'platelet count' AND (l.valuenum < 20 OR l.valuenum > 1000) THEN 1
         WHEN LOWER(d.test_name) = 'white blood cells' AND (l.valuenum < 2.0 OR l.valuenum > 30.0) THEN 1
-        WHEN LOWER(d.test_name) LIKE '%lactate%' AND l.valuenum > 4.0 THEN 1
+        WHEN LOWER(d.test_name) = 'lactate' AND l.valuenum > 4.0 THEN 1
         WHEN LOWER(d.test_name) = 'creatinine' AND l.valuenum > 4.0 THEN 1
         WHEN LOWER(d.test_name) = 'inr(pt)' AND l.valuenum > 5.0 THEN 1
         ELSE 0
