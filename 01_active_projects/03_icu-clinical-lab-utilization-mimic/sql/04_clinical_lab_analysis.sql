@@ -19,3 +19,26 @@ FROM fact_labevents f
 WHERE f.charttime IS NOT NULL
 GROUP BY f.lab_shift
 ORDER BY total_tests DESC;
+
+
+-- QUERY 1B: Critical / Panic Value Breakdown by Specific Analyte
+SELECT 
+    d.clinical_panel,
+    d.test_name,
+    COUNT(f.labevent_id) AS total_tests_run,
+    SUM(f.is_critical_panic) AS critical_panic_count,
+    ROUND(100.0 * SUM(f.is_critical_panic) / COUNT(f.labevent_id), 2) AS panic_rate_pct
+FROM fact_labevents f
+JOIN dim_labitems d ON f.itemid = d.itemid
+WHERE f.is_critical_panic = 1
+   OR LOWER(d.test_name) IN (
+       'potassium', 'sodium', 'glucose', 'hemoglobin', 'platelet count', 
+       'white blood cells', 'lactate', 'creatinine', 'inr(pt)'
+   )
+GROUP BY d.clinical_panel, d.test_name
+HAVING critical_panic_count > 0
+ORDER BY critical_panic_count DESC;
+
+
+
+
