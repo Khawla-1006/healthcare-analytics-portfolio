@@ -151,3 +151,48 @@ WHERE hours_since_prev_draw IS NOT NULL
 GROUP BY clinical_panel
 ORDER BY repeats_within_24h DESC;
 
+-- ============================================================================
+-- QUERY 4: Critical Biomarker Escalation & Inpatient Mortality Trajectory
+-- Objective: Quantify the relationship between lab abnormality severity,
+--            recurrent/multi-biomarker panic events, LOS, and mortality.
+-- ============================================================================
+WITH admission_lab_summary AS (
+    SELECT 
+        a.hadm_id,
+        a.hospital_expire_flag,
+        a.los_days,
+        COUNT(f.labevent_id) AS total_inpatient_labs,
+        SUM(CASE WHEN f.result_status = 'abnormal' THEN 1 ELSE 0 END) AS abnormal_count,
+        SUM(CASE WHEN f.is_critical_panic = 1 THEN 1 ELSE 0 END) AS panic_event_count,
+        COUNT(DISTINCT CASE WHEN f.is_critical_panic = 1 THEN d.test_name END) AS distinct_panic_biomarkers
+    FROM dim_admissions a
+    LEFT JOIN fact_labevents f 
+        ON a.hadm_id = f.hadm_id
+    LEFT JOIN dim_labitems d 
+        ON f.itemid = d.itemid
+    WHERE a.hadm_id <> -1
+    GROUP BY a.hadm_id, a.hospital_expire_flag, a.los_days
+),
+tiered_admissions AS (
+    SELECT 
+        *,
+        CASE 
+            WHEN panic_event_count >= 3 THEN '4. Severe Multi-Panic Crisis (3+ Panic Results)'
+            WHEN panic_event_count BETWEEN 1 AND 2 THEN '3. Acute Panic Alert (1–2 Panic Results)'
+            WHEN abnormal_count > 0 THEN '2. Non-Critical Abnormal Only'
+            ELSE '1. Baseline / All Normal Labs'
+        END AS clinical_severity_tier
+    FROM admission_lab_summary
+)
+SELECT 
+    clinical_severity_tier,
+    COUNT(*) AS admission_count,
+    ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS cohort_share_pct,
+    ROUND(AVG(total_inpatient_labs), 0) AS avg_labs_per_stay,
+    ROUND(AVG(distinct_panic_biomarkers), 1) AS avg_distinct_panic_assays,
+    ROUND(AVG(los_days), 1) AS avg_los_days,
+    SUM(hospital_expire_flag) AS inpatient_deaths,
+    ROUND(100.0 * SUM(hospital_expire_flag) / COUNT(*), 1) AS mortality_rate_pct
+FROM tiered_admissions
+GROUP BY clinical_severity_tier
+ORDER BY clinical_severity_tier ASC;
