@@ -93,3 +93,61 @@ FROM ranked_draws
 GROUP BY clinical_panel
 ORDER BY median_hours_to_first_draw ASC;
 
+
+
+-- ============================================================================
+-- QUERY 3: Specimen-Draw Level Repeat Stewardship (Deduplicated by Draw Time)
+-- Objective: Eliminate multi-analyte panel inflation by evaluating each 
+--            blood draw timestamp as one clinical panel event.
+-- ============================================================================
+WITH panel_draws AS (
+    SELECT 
+        f.hadm_id,
+        d.clinical_panel,
+        f.charttime,
+        CASE 
+            WHEN MAX(CASE WHEN f.result_status = 'abnormal' THEN 1 ELSE 0 END) = 1 
+            THEN 'abnormal' 
+            ELSE 'normal' 
+        END AS panel_draw_status
+    FROM fact_labevents f
+    JOIN dim_labitems d ON f.itemid = d.itemid
+    WHERE f.hadm_id <> -1
+      AND d.clinical_panel IN (
+          'Electrolytes, Renal & Metabolic',
+          'Hematology (CBC & Morphology)',
+          'Coagulation & Hemostasis',
+          'Blood Gas & Acid-Base',
+          'Hepatic & Pancreatic'
+      )
+    GROUP BY f.hadm_id, d.clinical_panel, f.charttime
+),
+ordered_draws AS (
+    SELECT 
+        hadm_id,
+        clinical_panel,
+        charttime,
+        panel_draw_status,
+        TIMESTAMPDIFF(
+            MINUTE,
+            LAG(charttime) OVER (PARTITION BY hadm_id, clinical_panel ORDER BY charttime ASC),
+            charttime
+        ) / 60.0 AS hours_since_prev_draw,
+        LAG(panel_draw_status) OVER (PARTITION BY hadm_id, clinical_panel ORDER BY charttime ASC) AS prev_panel_status
+    FROM panel_draws
+)
+SELECT 
+    clinical_panel,
+    COUNT(*) AS total_repeat_draws,
+    SUM(CASE WHEN hours_since_prev_draw > 0 AND hours_since_prev_draw <= 24.0 THEN 1 ELSE 0 END) AS repeats_within_24h,
+    ROUND(100.0 * SUM(CASE WHEN hours_since_prev_draw > 0 AND hours_since_prev_draw <= 24.0 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_24h_pct,
+    SUM(CASE WHEN hours_since_prev_draw > 0 AND hours_since_prev_draw <= 24.0 AND prev_panel_status = 'normal' THEN 1 ELSE 0 END) AS repeat_24h_after_all_normal_panel,
+    ROUND(
+        100.0 * SUM(CASE WHEN hours_since_prev_draw > 0 AND hours_since_prev_draw <= 24.0 AND prev_panel_status = 'normal' THEN 1 ELSE 0 END)
+        / NULLIF(SUM(CASE WHEN hours_since_prev_draw > 0 AND hours_since_prev_draw <= 24.0 THEN 1 ELSE 0 END), 0), 1
+    ) AS true_low_value_repeat_pct
+FROM ordered_draws
+WHERE hours_since_prev_draw IS NOT NULL
+GROUP BY clinical_panel
+ORDER BY repeats_within_24h DESC;
+
