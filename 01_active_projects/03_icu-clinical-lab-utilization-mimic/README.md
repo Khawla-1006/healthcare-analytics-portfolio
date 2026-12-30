@@ -93,8 +93,8 @@ Applying MLT/LIS domain validation prevented four major analytical pitfalls comm
 
 ## 6. Power BI Dashboard Architecture (3-Page Executive Report)
 * **Page 1 — Laboratory Operations & Shift Demand:** Total diagnostic volume (`73.6K`), critical panic KPI cards, 24-hour phlebotomy arrival heatmap, and shift-level workload distribution.
-![Page 1](screenshots/page1_operations.png)
+![Page 1](assets/screenshots/page1_operations.PNG)
 * **Page 2 — Diagnostic Stewardship & STAT Turnaround:** ED pre-admission vs. ICU onset timeline, specimen-level `≤24h` low-value repeat matrix by clinical panel, and LOINC interoperability coverage.
-![Page 1](screenshots/page2_stewardship.png)
+![Page 2](assets/screenshots/page2_stewardship.png)
 * **Page 3 — Critical Biomarker Escalation & Patient Outcomes:** Mortality & LOS escalation by clinical severity tier, top critical panic biomarkers (`Creatinine`, `WBC`, `Lactate`), and drill-through patient lab trajectories.
-![Page 1](screenshots/page3_outcomes.png)
+![Page 3](assets/screenshots/page3_outcomes.png)
